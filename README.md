@@ -3,9 +3,9 @@
 # V-Bridge-Worker
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=15&duration=3000&pause=1200&color=58A6FF&background=00000000&center=true&vCenter=true&width=520&height=30&lines=Universal+WebSocket+Relay+on+Cloudflare+Workers;Auto+HTTPS+%E2%86%92+HTTP+Fallback+%26+Zero-Latency+Passthrough;Origin+IP+Masking+%E2%80%A2+Raw+IP+Support+%E2%80%A2+Sanitized+Code" />
-  <source media="(prefers-color-scheme: light)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=15&duration=3000&pause=1200&color=0969DA&background=00000000&center=true&vCenter=true&width=520&height=30&lines=Universal+WebSocket+Relay+on+Cloudflare+Workers;Auto+HTTPS+%E2%86%92+HTTP+Fallback+%26+Zero-Latency+Passthrough;Origin+IP+Masking+%E2%80%A2+Raw+IP+Support+%E2%80%A2+Sanitized+Code" />
-  <img alt="Universal WebSocket Relay on Cloudflare Workers" src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=15&duration=3000&pause=1200&color=0969DA&background=00000000&center=true&vCenter=true&width=520&height=30&lines=Universal+WebSocket+Relay+on+Cloudflare+Workers" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=16&duration=3000&pause=1200&color=79C0FF&background=00000000&center=true&vCenter=true&width=440&height=34&lines=Universal+WebSocket+Relay+on+Cloudflare+Workers;Auto+HTTPS+%E2%86%92+HTTP+Fallback+%26+Zero-Latency+Relay;Origin+IP+Masking+%E2%80%A2+Raw+IP+Support+%E2%80%A2+Clean+Code" />
+  <source media="(prefers-color-scheme: light)" srcset="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=16&duration=3000&pause=1200&color=0969DA&background=00000000&center=true&vCenter=true&width=440&height=34&lines=Universal+WebSocket+Relay+on+Cloudflare+Workers;Auto+HTTPS+%E2%86%92+HTTP+Fallback+%26+Zero-Latency+Relay;Origin+IP+Masking+%E2%80%A2+Raw+IP+Support+%E2%80%A2+Clean+Code" />
+  <img alt="Universal WebSocket Relay on Cloudflare Workers" src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=16&duration=3000&pause=1200&color=0969DA&background=00000000&center=true&vCenter=true&width=440&height=34&lines=Universal+WebSocket+Relay+on+Cloudflare+Workers" />
 </picture>
 
 **A lightweight, high-performance reverse proxy for WebSocket-based protocols on Cloudflare Workers.**  
@@ -21,7 +21,7 @@ Built to bypass network restrictions, stabilize edge routing, and mask origin se
 
 ---
 
-## How It Works
+## ⚡ How It Works
 
 If your server runs a WebSocket-based transport (`VLESS`, `VMess`, or `Trojan` over `WebSocket`) and its IP, domain, or port is blocked, throttled, or lacks an SSL certificate, **V-Bridge-Worker** sits on Cloudflare's global edge between your client and your origin server:
 
@@ -33,13 +33,13 @@ If your server runs a WebSocket-based transport (`VLESS`, `VMess`, or `Trojan` o
 </picture>
 </div>
 
-- Your client connects securely over **Cloudflare TLS (`443`)** to a clean Cloudflare IP or your Worker domain.
-- The Worker parses the target host, port, and path from the URL and forwards the stream to your origin server.
-- Your real server IP stays hidden from your local network/ISP, and you do not even need TLS or Nginx configured on the origin when using HTTP fallback.
+- 🔒 **Encrypted Entry:** Your client connects over Cloudflare TLS (`443`) to a clean Cloudflare IP or your Worker domain.
+- 🔀 **Dynamic Edge Relay:** The Worker extracts the target host, port, and path from the URL and forwards the stream seamlessly.
+- 🛡️ **Origin Protection:** Your real server IP stays hidden from your local network/ISP, and no origin TLS or Nginx is required when using HTTP fallback.
 
 ---
 
-## Prerequisites
+## 📋 Prerequisites
 
 Before deploying, make sure you have:
 
@@ -52,20 +52,20 @@ Before deploying, make sure you have:
 
 ---
 
-## Key Features
+## ✨ Key Features
 
-- **Universal Compatibility:** Works with `VLESS`, `VMess`, and `Trojan` over WebSocket, including `Early Data (?ed=2048)`.
-- **Smart Auto-Fallback & Caching:** Tries HTTPS first and falls back to plain HTTP automatically on non-SSL ports—caching confirmed HTTP targets in isolate memory (5-minute TTL) to avoid repeat TLS handshake delays.
-- **Explicit Protocol Override:** Force `/http/...` or `/https/...` directly in the path when you already know the origin's protocol.
-- **Raw IPv4 & IPv6 Support:** Automatically routes raw public IPs without triggering Cloudflare Worker `Error 1003`, while blocking private/loopback IP ranges to prevent SSRF abuse.
-- **Zero-Latency Edge Passthrough:** Hands off `101` switching-protocol connections directly at the edge with zero JS frame buffering (optimal for latency-sensitive apps and encapsulated UDP traffic).
-- **Quota & Bot Protection:** Rejects scanner paths, dotfiles, and unsupported HTTP methods early before making any outbound fetch.
-- **Optional Host Lock (`ALLOWED_HOSTS`):** Leave empty for universal use, or lock the Worker to your own server(s) to prevent unauthorized third-party relaying.
-- **Decoy Mode & Clean Codebase:** Returns an Nginx-style `404 Not Found` page on direct root visits, strips identifying proxy headers, and contains zero protocol-specific keywords.
+- 🌐 **Universal Compatibility:** Works with `VLESS`, `VMess`, and `Trojan` over WebSocket, including `Early Data (?ed=2048)`.
+- 🔁 **Smart Auto-Fallback & Caching:** Tries HTTPS first and falls back to plain HTTP automatically on non-SSL ports—caching confirmed HTTP targets in isolate memory (5-minute TTL) to avoid repeat TLS handshake delays.
+- 🎯 **Explicit Protocol Override:** Force `/http/...` or `/https/...` directly in the path when you already know the origin's protocol.
+- 🔢 **Raw IPv4 & IPv6 Support:** Automatically routes raw public IPs without triggering Cloudflare Worker `Error 1003`, while blocking private/loopback IP ranges to prevent SSRF abuse.
+- ⚡ **Zero-Latency Edge Passthrough:** Hands off `101` switching-protocol connections directly at the edge with zero JS frame buffering (optimal for latency-sensitive apps and encapsulated UDP traffic).
+- 📉 **Quota & Bot Protection:** Rejects scanner paths, dotfiles, and unsupported HTTP methods early before making any outbound fetch.
+- 🔐 **Optional Host Lock (`ALLOWED_HOSTS`):** Leave empty for universal use, or lock the Worker to your own server(s) to prevent unauthorized third-party relaying.
+- 🎭 **Decoy Mode & Clean Codebase:** Returns an Nginx-style `404 Not Found` page on direct root visits, strips identifying proxy headers, and contains zero protocol-specific keywords.
 
 ---
 
-## Step-by-Step Deployment
+## 🚀 Step-by-Step Deployment
 
 1. Log in to your **Cloudflare Dashboard** and navigate to **Workers & Pages**.
 2. Click **Create** → **Start with Hello World!**, choose a neutral Worker name (for example `cdn-edge` or `static-relay`), and click **Deploy**.
@@ -85,7 +85,7 @@ const ALLOWED_HOSTS = new Set([
 
 ---
 
-## Client Configuration Guide
+## ⚙️ Client Configuration Guide
 
 ### Quick Example (Before → After)
 
@@ -97,43 +97,48 @@ Suppose your origin server has a plain WebSocket inbound on:
 
 Keep your existing **UUID / Password** unchanged, and update the connection fields in your client (`v2rayNG`, `PattNG`, `Hiddify`, `Throne`, `Sing-box`, `Shadowrocket`, etc.):
 
-- **Address:** A tested clean Cloudflare IP (supporting your chosen port), or your Worker domain
-- **Port:** `443` (Recommended) or any supported Cloudflare port
-- **Transport:** `ws` (WebSocket)
-- **Request Host:** `your-worker.sub.workers.dev` (or your custom domain)
-- **Path:** `/node1.example.com:10002/myws` *(or `/http/node1.example.com:10002/myws`)*
-- **TLS:** `tls` (Recommended) or `none` (HTTP ports only)
-- **SNI:** Same as `Request Host` (when TLS is enabled)
-- **ALPN:** `http/1.1` or leave empty
-- **Fingerprint (uTLS):** `chrome`, `firefox`, or `randomized` (when TLS is enabled)
+| Setting | Value |
+| :--- | :--- |
+| **Address** | Clean Cloudflare IP or Worker domain |
+| **Port** | `443` (Recommended) or CF edge port |
+| **Transport** | `ws` (WebSocket) |
+| **Request Host** | `worker.sub.workers.dev` or custom domain |
+| **Path** | `/node1.example.com:10002/myws` |
+| **TLS** | `tls` (Recommended) or `none` |
+| **SNI** | Same as `Request Host` |
+| **ALPN** | `http/1.1` or empty |
+| **Fingerprint** | `chrome`, `firefox`, or `randomized` |
 
 **How to build the new Path from your original config:**
-- **If the original config had no path (or only `/`):** use `/node1.example.com:10002/`
-- **If the original config already had a path (e.g. `/myws` or `/vpnjantit`):** prepend `/{TARGET_HOST}:{PORT}` directly in front of it without creating double slashes (`//`), resulting in `/node1.example.com:10002/myws`
-- *(Note: Some clients like `v2rayNG` and `PattNG` still work if you omit the leading `/`, such as `node1.example.com:10002/myws`, but keeping the leading `/` ensures compatibility across all clients including `Sing-box`, `Throne`, `Hiddify`, and `Shadowrocket`.)*
+- **Original path was empty or `/`:** use `/node1.example.com:10002/`
+- **Original config already had a path (e.g. `/myws` or `/vpnjantit`):** prepend `/{TARGET_HOST}:{PORT}` directly in front of it without creating double slashes (`//`), resulting in `/node1.example.com:10002/myws`
+- *(Tip: Clients like `v2rayNG` and `PattNG` also accept omitting the leading `/`, such as `node1.example.com:10002/myws`, while keeping `/` at the front guarantees compatibility across all apps including `Sing-box`, `Throne`, `Hiddify`, and `Shadowrocket`.)*
 
 ### Dynamic Path Formats
 
 Base structure: `/{TARGET_HOST}:{PORT}/{ORIGINAL_PATH}`
 
-- **Standard HTTPS (`443`):** `/my-server.com/ws`
-- **Custom Port (Auto HTTPS → HTTP Fallback):** `/my-server.com:10002/ws`
-- **Force Plain HTTP (Zero Initial TLS Probe Delay):** `/http/my-server.com:10002/ws`
-- **Force HTTPS (Strict TLS to Origin):** `/https/my-server.com:8443/ws`
-- **Origin Root Path (`/`):** `/my-server.com:10002/`
-- **With Early Data (`1-RTT` reduction):** `/my-server.com:10002/ws?ed=2048`
-- **Raw IPv4 / IPv6 Target:** `/203.0.113.10:10002/ws` or `/[2001:db8::1]:10002/ws`
+| Use Case | Path Format |
+| :--- | :--- |
+| **Standard HTTPS (`443`)** | `/host.com/ws` |
+| **Custom Port (Auto Fallback)** | `/host.com:10002/ws` |
+| **Force Plain HTTP** | `/http/host.com:10002/ws` |
+| **Force Strict HTTPS** | `/https/host.com:8443/ws` |
+| **Origin Root Path (`/`)** | `/host.com:10002/` |
+| **With Early Data** | `/host.com:10002/ws?ed=2048` |
+| **Raw IPv4 Origin** | `/203.0.113.10:10002/ws` |
+| **Raw IPv6 Origin** | `/[2001:db8::1]:10002/ws` |
 
 ### Supported Cloudflare Edge Ports
 
 | Mode | Supported Edge Ports |
 | :--- | :--- |
-| **HTTPS (`TLS ON`)** | `443`, `2053`, `2083`, `2087`, `2096`, `8443` |
-| **HTTP (`TLS OFF`)** | `80`, `8080`, `8880`, `2052`, `2082`, `2086`, `2095` |
+| **HTTPS (`TLS ON`)** | `443` · `2053` · `2083` · `2087` · `2096` · `8443` |
+| **HTTP (`TLS OFF`)** | `80` · `8080` · `8880` · `2052` · `2082` · `2086` · `2095` |
 
 ---
 
-## Best Practices & Security
+## 🛡️ Best Practices & Security
 
 > [!WARNING]
 > **Avoid same-zone loops and raw Cloudflare IPs in `TARGET_HOST`:**  
@@ -146,7 +151,7 @@ Base structure: `/{TARGET_HOST}:{PORT}/{ORIGINAL_PATH}`
 
 ---
 
-## Troubleshooting
+## 🔧 Troubleshooting
 
 Open **Cloudflare Dashboard → Workers & Pages → Your Worker → Logs → Begin log stream** while testing to pinpoint issues immediately:
 
@@ -167,6 +172,6 @@ Open **Cloudflare Dashboard → Workers & Pages → Your Worker → Logs → Beg
 
 ---
 
-## License
+## 📄 License
 
 This project is licensed under the [MIT License](./LICENSE).
