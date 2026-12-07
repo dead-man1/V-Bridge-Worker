@@ -66,6 +66,6 @@
     <rect x="566" y="124" width="172" height="76" rx="12" fill="url(#cardDark)" stroke="#a371f7" stroke-opacity="0.45" stroke-width="1.4"/>
     <rect x="734.5" y="136" width="3.5" height="52" rx="1.75" fill="#a371f7"/>
     <text x="651" y="154" text-anchor="middle" class="t-title">HTTP Fallback</text>
-    <text x="651" y="177" text-anchor="middle" class="t-mono" fill="#d2a8ff">host-or-ip:10002</text>
+    <text x="651" y="177" text-anchor="middle" class="t-mono" fill="#d2a8ff">host-or-ip:10002/ws</text>
   </g>
 </svg>
