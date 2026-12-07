@@ -5,20 +5,24 @@
 **A lightweight, high-performance reverse proxy for WebSocket-based protocols on Cloudflare Workers.**  
 Built to bypass network restrictions, stabilize edge routing, and mask origin server identities.
 
-[![Version](https://img.shields.io/badge/Version-v2.1-2ea44f?style=flat-square)](./worker.js)
 [![Platform](https://img.shields.io/badge/Platform-Cloudflare%20Workers-f38020?style=flat-square&logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
+[![Transport](https://img.shields.io/badge/Transport-WebSocket-2ea44f?style=flat-square)](./worker.js)
 [![License](https://img.shields.io/badge/License-MIT-007ec6?style=flat-square)](./LICENSE)
+
+**English** · [فارسی](./README.fa.md)
 
 </div>
 
 ---
 
-## Architecture
+## How It Works
+
+If your server runs a WebSocket-based transport (`VLESS + WS`, `VMess + WS`, or `Trojan + WS`) and its IP, domain, or port is blocked, throttled, or lacks an SSL certificate, **V-Bridge-Worker** sits on Cloudflare's global edge between your client and your origin server:
 
 ```text
 [Client] ──TLS :443──▶ [Cloudflare Edge]
                               │
-                       (V-Bridge v2.1)
+                      (V-Bridge-Worker)
                               │
                   ┌───────────┴───────────┐
                   ▼                       ▼
@@ -26,85 +30,141 @@ Built to bypass network restrictions, stabilize edge routing, and mask origin se
            domain.com/ws           host-or-ip:10002
 ```
 
-## Purpose
+- Your client connects securely over **Cloudflare TLS (`443`)** to a clean Cloudflare IP or your Worker domain.
+- The Worker parses the target host, port, and path from the URL and forwards the stream to your origin server.
+- Your real server IP stays hidden from the client's network/ISP, and you do not even need TLS or Nginx configured on the origin if you use HTTP fallback.
 
-**V-Bridge-Worker** acts as a resilient relay between your client and your origin server:
+---
 
-- **Bypassing Censorship:** Routes blocked or throttled endpoints cleanly through Cloudflare's edge network.
-- **Origin IP Masking:** Keeps your real server IP hidden from the client side and external network observers.
-- **Edge SSL Offloading:** Provides a valid Cloudflare TLS termination layer in front of non-SSL origin ports or raw IP endpoints.
+## Prerequisites
+
+Before deploying, make sure you have:
+
+1. **A working origin server** already running a **WebSocket (`ws`)** inbound (e.g., Xray, Sing-box, 3x-ui, Marzban). *This Worker is a relay bridge, not a standalone server.*
+2. **A free Cloudflare account** (the Free Plan includes `100,000` requests/day; each active WebSocket session counts as just `1` request regardless of duration or data volume).
+3. **Grey-Cloud DNS (if using a domain target):** Any domain used as `TARGET_HOST` in the path must be set to **DNS Only (Grey Cloud)**—never proxied behind Cloudflare's Orange Cloud.
+
+> [!NOTE]
+> **Supported transports:** This Worker relays **WebSocket (`ws`)** and HTTP-based transports (such as XHTTP/HTTP paths). It cannot relay raw TCP, XTLS-Reality, or raw UDP/mKCP/QUIC transports directly (though UDP traffic *inside* a WebSocket tunnel—such as voice calls, DNS, and gaming—works normally).
+
+---
 
 ## Key Features
 
-- **Universal Protocol Support:** Works seamlessly with WebSocket-based configurations (`VLESS`, `VMess`, `Trojan`) including `Early Data (?ed=2048)`.
-- **Smart Auto-Fallback & Caching:** Attempts HTTPS first and automatically falls back to plain HTTP on non-SSL ports—caching confirmed HTTP targets in memory to eliminate repeat handshake delays.
-- **Explicit Protocol Override:** Force `/http/...` or `/https/...` directly in the path when needed.
-- **Raw IPv4 & IPv6 Support:** Automatically resolves raw public IPs safely without hitting Cloudflare Worker `Error 1003`, while blocking private/loopback ranges against SSRF.
-- **Zero-Latency Passthrough:** Hands off `101` switching-protocol streams directly at the edge with zero JS frame buffering (full compatibility with encapsulated UDP traffic for voice/video calls and gaming).
-- **Quota & Noise Filtering:** Drops common bot/scanner probes and unsupported methods early to preserve your daily `100,000` free-tier requests.
-- **Clean & Sanitized Codebase:** Contains zero protocol-specific keywords, strips tracking headers, and serves an Nginx-style `404` decoy page on direct root visits.
+- **Universal Compatibility:** Works with `VLESS`, `VMess`, and `Trojan` over WebSocket, including `Early Data (?ed=2048)`.
+- **Smart Auto-Fallback & Caching:** Tries HTTPS first and falls back to plain HTTP automatically on non-SSL ports—caching confirmed HTTP targets in isolate memory (5-minute TTL) to avoid repeat TLS handshake delays.
+- **Explicit Protocol Override:** Force `/http/...` or `/https/...` directly in the path when you already know the origin's protocol.
+- **Raw IPv4 & IPv6 Support:** Automatically routes raw public IPs without triggering Cloudflare Worker `Error 1003`, while blocking private/loopback IP ranges to prevent SSRF abuse.
+- **Zero-Latency Edge Passthrough:** Hands off `101` switching-protocol connections directly at the edge with zero JS frame buffering (optimal for latency-sensitive apps and encapsulated UDP traffic).
+- **Quota & Bot Protection:** Rejects scanner paths, dotfiles, and unsupported HTTP methods early before making any outbound fetch.
+- **Optional Host Lock (`ALLOWED_HOSTS`):** Leave empty for universal use, or lock the Worker to your own server(s) to prevent unauthorized third-party relaying.
+- **Decoy Mode & Clean Codebase:** Returns an Nginx-style `404 Not Found` page on direct root visits, strips identifying proxy headers, and contains zero protocol-specific keywords.
 
-## Deployment
+---
 
-1. Log in to your **Cloudflare Dashboard** and open **Workers & Pages**.
-2. Click **Create** and deploy a new Worker using the default template.
-3. Click **Edit Code**, replace all existing code with [`worker.js`](./worker.js), and click **Deploy**.
+## Step-by-Step Deployment
+
+1. Log in to your **Cloudflare Dashboard** and navigate to **Workers & Pages**.
+2. Click **Create** → **Start with Hello World!**, choose a neutral Worker name (for example `cdn-edge` or `static-relay`), and click **Deploy**.
+3. Click **Edit Code**, delete all default code inside `worker.js`, paste the contents of [`worker.js`](./worker.js) from this repository, and click **Deploy**.
+4. **Verify deployment:** Open `https://your-worker.your-subdomain.workers.dev/` in a browser. Seeing a **`404 Not Found / nginx`** page means the Worker is active and decoy mode is working properly.
 
 > [!TIP]
-> **Lock down personal Workers with `ALLOWED_HOSTS`:**  
-> By default, `ALLOWED_HOSTS` is empty so the Worker accepts any valid target from the path. For private use, list your own origin domain(s) or IP(s) at the top of `worker.js` to block unauthorized third-party relaying and protect your daily quota:
+> **Securing your Worker for personal use (Recommended):**  
+> By default, `ALLOWED_HOSTS` is empty so anyone can route to any valid host in the path. If this Worker is only for your own servers, add your origin hostname(s) or IP(s) at the top of `worker.js` to protect your daily quota and prevent open-relay abuse:
 > ```javascript
 > const ALLOWED_HOSTS = new Set([
 >   'node1.yourdomain.com',
+>   '203.0.113.10',
 > ]);
 > ```
+> *(Enter only the bare lowercase domain or IP—do not include `http://`, ports, or paths.)*
 
-## Configuration Guide
+---
 
-### 1. Client Settings
+## Client Configuration Guide
 
-Configure your client (`v2rayNG`, `Hiddify`, `Nekobox`, `Sing-box`, etc.) with the following values:
+### Quick Example (Before → After)
+
+Suppose your origin server has a plain WebSocket inbound on:
+- **Server:** `node1.example.com` (or IP `203.0.113.10`)
+- **Port:** `10002` (no SSL)
+- **Transport:** `ws`
+- **Path:** `/myws`
+
+Keep your existing **UUID / Password** unchanged, and update the connection fields in your client (`v2rayNG`, `Hiddify`, `Nekobox`, `Sing-box`, `Shadowrocket`, etc.) as follows:
 
 | Setting | Value |
 | :--- | :--- |
-| **Address** | A clean Cloudflare IP tested for your chosen port, or your Worker domain |
+| **Address** | A tested clean Cloudflare IP (supporting your chosen port), or your Worker domain |
 | **Port** | `443` (Recommended) or any supported Cloudflare port |
 | **Transport** | `ws` (WebSocket) |
 | **Request Host** | `your-worker.your-subdomain.workers.dev` (or your custom domain) |
-| **SNI** | Same as `Request Host` (when TLS is enabled) |
+| **Path** | `/node1.example.com:10002/myws` *(or `/http/node1.example.com:10002/myws`)* |
 | **TLS** | `tls` (Recommended) or `none` (HTTP ports only) |
+| **SNI** | Same as `Request Host` (when TLS is enabled) |
 | **ALPN** | `http/1.1` or leave empty |
-| **Fingerprint** | `chrome` or `randomized` (when TLS is enabled) |
+| **Fingerprint (uTLS)** | `chrome`, `firefox`, or `randomized` (when TLS is enabled) |
 
-### 2. Dynamic Path Formats
+**How to build the new Path from your original config:**
+- **If the original config had no path (or only `/`):** use `/node1.example.com:10002/`
+- **If the original config already had a path (e.g. `/myws` or `/vpnjantit`):** prepend `/{TARGET_HOST}:{PORT}` directly in front of it without creating double slashes (`//`), resulting in `/node1.example.com:10002/myws`
+- *(Note: Some clients like `v2rayNG` still work even if you omit the leading `/`, such as `node1.example.com:10002/myws`, but keeping the leading `/` ensures compatibility across all clients including `Sing-box`, `Nekobox`, `Hiddify`, and `Shadowrocket`.)*
+
+### Dynamic Path Formats
 
 Base structure: `/{TARGET_HOST}:{PORT}/{ORIGINAL_PATH}`
 
 - **Standard HTTPS (`443`):** `/my-server.com/ws`
 - **Custom Port (Auto HTTPS → HTTP Fallback):** `/my-server.com:10002/ws`
-- **Force Plain HTTP (Zero Initial TLS Delay):** `/http/my-server.com:10002/ws`
-- **Force HTTPS:** `/https/my-server.com:8443/ws`
-- **Root Target Path:** `/my-server.com:10002/`
+- **Force Plain HTTP (Zero Initial TLS Probe Delay):** `/http/my-server.com:10002/ws`
+- **Force HTTPS (Strict TLS to Origin):** `/https/my-server.com:8443/ws`
+- **Origin Root Path (`/`):** `/my-server.com:10002/`
+- **With Early Data (`1-RTT` reduction):** `/my-server.com:10002/ws?ed=2048`
 - **Raw IPv4 / IPv6 Target:** `/203.0.113.10:10002/ws` or `/[2001:db8::1]:10002/ws`
 
-### 3. Supported Cloudflare Ports
+### Supported Cloudflare Edge Ports
 
 | Mode | Supported Edge Ports |
 | :--- | :--- |
 | **HTTPS (`TLS ON`)** | `443`, `2053`, `2083`, `2087`, `2096`, `8443` |
 | **HTTP (`TLS OFF`)** | `80`, `8080`, `8880`, `2052`, `2082`, `2086`, `2095` |
 
-## Security & Best Practices
+---
+
+## Best Practices & Security
 
 > [!WARNING]
-> **Keep your origin domain DNS-Only:**  
-> Your `TARGET_HOST` must point directly to your server (**Grey Cloud / DNS Only** in Cloudflare DNS). Proxying the target domain behind Cloudflare's Orange Cloud will cause Worker subrequest loop errors.
+> **Never proxy the origin domain behind Cloudflare:**  
+> Your `TARGET_HOST` must resolve directly to your origin server (**DNS Only / Grey Cloud**). Pointing to an Orange-Cloud Cloudflare domain causes subrequest loop restrictions.
 
-> [!NOTE]
-> **Troubleshooting tips:**
-> - **Only port `443` connects:** Verify that the Clean IP in `Address` actually has the other Cloudflare ports (`8443`, `2083`, `80`, etc.) open—many public Clean IPs only listen on `443`.
-> - **`TLS OFF` (`80`, `8080`, etc.) fails:** On `*.workers.dev` or custom domains with `Always Use HTTPS` enabled, plain HTTP requests may be redirected to HTTPS before reaching the Worker, and unencrypted upgrades are easily dropped by DPI. **`443` with `TLS ON` is strongly recommended.**
-> - **Raw IP origins vs. subdomains:** Raw IP targets are internally mapped via `sslip.io` to bypass Worker direct-IP restrictions. If your backend checks strict `Host` headers (Nginx/Caddy), point a DNS-Only subdomain to your server IP instead.
+- **Use a Custom Domain when possible:** Attaching your own domain (via **Workers Custom Domains**) is generally more resilient to filtering than shared `*.workers.dev` subdomains and gives you full control over zone SSL/TLS settings.
+- **Prefer `TLS ON` on port `443`:** Unencrypted `TLS OFF` traffic (`80`, `8080`, etc.) exposes HTTP headers and WebSocket upgrades in plaintext, making it trivial for network DPI to detect and drop.
+- **Use a DNS-Only subdomain instead of raw IPs if possible:** Raw IPs are internally mapped via `sslip.io` to bypass Worker direct-IP restrictions. If your origin Nginx/Caddy enforces strict virtual-host (`Host`) matching, point a Grey-Cloud subdomain (e.g., `origin.yourdomain.com`) to your server IP instead.
+- **Optimize UDP / Calls / Gaming:** Because UDP is carried inside the WebSocket stream, stability depends on low-jitter Clean IPs and origin settings (enable FullCone NAT where applicable and test disabling heavy `Mux` if calls drop).
+
+---
+
+## Troubleshooting
+
+Open **Cloudflare Dashboard → Workers & Pages → Your Worker → Logs → Begin log stream** while testing to pinpoint issues immediately:
+
+- **Opening the Worker URL shows `404 Not Found / nginx`:**  
+  This is expected behavior! It confirms Decoy Mode is active and working.
+- **No requests appear in Cloudflare Logs at all:**  
+  Traffic never reached your Worker. Your Clean IP (`Address`), selected port, or `*.workers.dev` domain is blocked on your network, or an edge redirect (`Always Use HTTPS`) intercepted an HTTP request.
+- **Only port `443` works; `8443`, `2053`, `80`, `8080`, etc. fail:**  
+  Many public Clean IPs and CDN front endpoints only listen on `443`. Test or scan for a Clean IP that explicitly keeps your target port open.
+- **`TLS OFF` (`80`, `8080`, etc.) fails to connect:**  
+  `*.workers.dev` or custom domains with `Always Use HTTPS` enabled redirect HTTP requests (`301`/`308`) to HTTPS before the Worker runs, and plain HTTP WebSockets are frequently reset by DPI. Switch to `443` + `TLS ON`, or disable `Always Use HTTPS` on a personal Custom Domain (only on networks that allow unencrypted WS).
+- **HTTP `521` (Connection Refused / Down):**  
+  Your origin server's port is closed in its firewall (`ufw`/`iptables`/cloud security group) or the service is not running.
+- **HTTP `525` / `526` when using `/https/...`:**  
+  The origin server has no valid SSL certificate on that port. Remove `/https/` (let auto-fallback handle it) or use `/http/...`.
+- **HTTP `400` / `404` from origin:**  
+  Ensure the trailing slash and path in your client match your server's WebSocket path exactly (`/ws` vs `/ws/`), and avoid accidental double slashes (`//`). If using Nginx with a raw IP target, ensure the server block accepts arbitrary `Host` headers (`default_server`).
+
+---
 
 ## License
 
